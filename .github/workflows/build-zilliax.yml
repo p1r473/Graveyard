@@ -19,3 +19,12 @@ jobs:
           name: Graveyard-patched
           path: Graveyard/bin/x64/Release/Graveyard.dll
           if-no-files-found: error
+      - name: Export DLL for local installation
+        shell: pwsh
+        run: |
+          $bytes = [IO.File]::ReadAllBytes((Resolve-Path 'Graveyard/bin/x64/Release/Graveyard.dll'))
+          $encoded = [Convert]::ToBase64String($bytes)
+          for ($i = 0; $i -lt $encoded.Length; $i += 1024) {
+            Write-Output ('DLL_BYTES ' + $encoded.Substring($i, [Math]::Min(1024, $encoded.Length - $i)))
+          }
+          Write-Output ('DLL_SHA256 ' + [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)))

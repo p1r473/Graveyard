@@ -1,8 +1,10 @@
 ﻿using HearthDb.Enums;
 using Hearthstone_Deck_Tracker.API;
+using Hearthstone_Deck_Tracker.Controls;
 using Hearthstone_Deck_Tracker.Hearthstone;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows;
 using static HearthDb.CardIds.Collectible;
 
 namespace HDT.Plugins.Graveyard
@@ -37,10 +39,60 @@ namespace HDT.Plugins.Graveyard
             {
                 Name = "BrilliantMacaw",
                 UpdateOn = GameEvents.OnPlayerPlay,
-                Condition = card => card.Id != Shaman.BrilliantMacaw && HasBattlecry(card),
+                Condition = HasBattlecry,
+                CreateView = () => new BattlecryHistoryView(),
             });
         }
         private static ViewConfig _BrilliantMacawConfig;
+
+        private sealed class BattlecryHistoryView : ViewBase
+        {
+            private readonly List<Card> RecentRepeaters = new List<Card>(2);
+            private readonly AnimatedCardList[] Rows = new AnimatedCardList[3];
+            private Card _LastOtherBattlecry;
+
+            public BattlecryHistoryView()
+            {
+                InitialiseDisplay();
+                for (var i = 0; i < Rows.Length; i++)
+                {
+                    Rows[i] = new AnimatedCardList { Visibility = Visibility.Collapsed };
+                    Children.Add(Rows[i]);
+                }
+            }
+
+            public override bool Update(Card card)
+            {
+                if (card.Id == Shaman.BrilliantMacaw || card.Id == Shaman.Shudderwock)
+                {
+                    if (RecentRepeaters.Count == 2)
+                        RecentRepeaters.RemoveAt(1);
+
+                    RecentRepeaters.Insert(0, (Card)card.Clone());
+                }
+                else
+                {
+                    if (!Condition(card))
+                        return false;
+
+                    RecentRepeaters.Clear();
+                    _LastOtherBattlecry = (Card)card.Clone();
+                }
+
+                for (var i = 0; i < Rows.Length; i++)
+                {
+                    var row = Rows[i];
+                    var historyCard = i < RecentRepeaters.Count ? RecentRepeaters[i]
+                        : i == RecentRepeaters.Count ? _LastOtherBattlecry : null;
+                    row.Visibility = historyCard == null ? Visibility.Collapsed : Visibility.Visible;
+                    if (historyCard != null)
+                        row.Update(new List<Card> { (Card)historyCard.Clone() }, false);
+                }
+
+                Visibility = Visibility.Visible;
+                return true;
+            }
+        }
 
         private static bool HasBattlecry(Card card)
         {

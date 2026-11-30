@@ -1,6 +1,6 @@
 ﻿using HearthDb.Enums;
 using Hearthstone_Deck_Tracker.API;
-using Hearthstone_Deck_Tracker.Controls;
+using AnimatedCardList = Hearthstone_Deck_Tracker.Controls.AnimatedCardList;
 using Hearthstone_Deck_Tracker.Hearthstone;
 using System.Collections.Generic;
 using System.Linq;

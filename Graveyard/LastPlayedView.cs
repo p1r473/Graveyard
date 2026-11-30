@@ -1,5 +1,4 @@
 ﻿using HearthDb.Enums;
-using Hearthstone_Deck_Tracker;
 using Hearthstone_Deck_Tracker.API;
 using Hearthstone_Deck_Tracker.Hearthstone;
 using System.Collections.Generic;
@@ -50,7 +49,7 @@ namespace HDT.Plugins.Graveyard
 
             // HDT records the played entity before raising OnPlayerPlay.
             // Its live tag reflects the functional modules on this copy of Zilliax.
-            var entity = Core.Game.Player.CardsPlayedThisMatch.LastOrDefault();
+            var entity = Hearthstone_Deck_Tracker.Core.Game.Player.CardsPlayedThisMatch.LastOrDefault();
             return entity?.CardId == card.Id && entity.HasTag(GameTag.BATTLECRY);
         }
 

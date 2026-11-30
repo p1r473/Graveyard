@@ -79,11 +79,15 @@ namespace HDT.Plugins.Graveyard
                     _LastOtherBattlecry = (Card)card.Clone();
                 }
 
+                var visibleRepeaterCount = RecentRepeaters.Count;
+                if (visibleRepeaterCount == 2 && RecentRepeaters[0].Id == RecentRepeaters[1].Id)
+                    visibleRepeaterCount = 1;
+
                 for (var i = 0; i < Rows.Length; i++)
                 {
                     var row = Rows[i];
-                    var historyCard = i < RecentRepeaters.Count ? RecentRepeaters[i]
-                        : i == RecentRepeaters.Count ? _LastOtherBattlecry : null;
+                    var historyCard = i < visibleRepeaterCount ? RecentRepeaters[i]
+                        : i == visibleRepeaterCount ? _LastOtherBattlecry : null;
                     row.Visibility = historyCard == null ? Visibility.Collapsed : Visibility.Visible;
                     if (historyCard != null)
                         row.Update(new List<Card> { (Card)historyCard.Clone() }, false);

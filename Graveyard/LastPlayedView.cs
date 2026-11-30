@@ -1,5 +1,7 @@
 ﻿using HearthDb.Enums;
+using Hearthstone_Deck_Tracker;
 using Hearthstone_Deck_Tracker.API;
+using Hearthstone_Deck_Tracker.Hearthstone;
 using System.Collections.Generic;
 using System.Linq;
 using static HearthDb.CardIds.Collectible;
@@ -36,10 +38,21 @@ namespace HDT.Plugins.Graveyard
             {
                 Name = "BrilliantMacaw",
                 UpdateOn = GameEvents.OnPlayerPlay,
-                Condition = card => card.Mechanics.Contains("Battlecry") && card.Id != Shaman.BrilliantMacaw,
+                Condition = card => card.Id != Shaman.BrilliantMacaw && HasBattlecry(card),
             });
         }
         private static ViewConfig _BrilliantMacawConfig;
+
+        private static bool HasBattlecry(Card card)
+        {
+            if (card.Id != Neutral.ZilliaxDeluxe3000 && !card.ZilliaxCustomizableCosmeticModule)
+                return card.Mechanics?.Contains("Battlecry") == true;
+
+            // HDT records the played entity before raising OnPlayerPlay.
+            // Its live tag reflects the functional modules on this copy of Zilliax.
+            var entity = Core.Game.Player.CardsPlayedThisMatch.LastOrDefault();
+            return entity?.CardId == card.Id && entity.HasTag(GameTag.BATTLECRY);
+        }
 
         internal static ViewConfig MonstrousParrotConfig
         {

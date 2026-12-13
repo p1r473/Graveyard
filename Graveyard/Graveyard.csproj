@@ -114,6 +114,7 @@
     <Compile Include="SI7View.cs" />
     <Compile Include="TurnUpdatePoller.cs" />
     <Compile Include="CardExtensions.cs" />
+    <Compile Include="BattlecryDetection.cs" />
     <Compile Include="CavernsView.cs" />
     <Compile Include="ChancesTracker.cs" />
     <Compile Include="ChancesView.cs" />

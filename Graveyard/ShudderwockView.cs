@@ -15,7 +15,7 @@ namespace HDT.Plugins.Graveyard
 				Enabled = "ShudderwockEnabled",
 				CreateView = () => new NormalView(),
 				UpdateOn = GameEvents.OnPlayerPlay,
-				Condition = card => card.Mechanics.Contains("Battlecry"),
+				Condition = BattlecryDetection.HasBattlecry,
 			});
 		}	
 	}

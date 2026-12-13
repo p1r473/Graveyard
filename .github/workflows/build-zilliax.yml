@@ -14,6 +14,11 @@ jobs:
       - run: .\scripts\update-libraries.ps1
       - run: nuget restore Graveyard.sln
       - run: msbuild Graveyard.sln /p:Platform=x64 /p:Configuration=Release
+      - name: Test production Battlecry detection
+        shell: pwsh
+        run: |
+          Add-Type -Path @('Graveyard/BattlecryDetection.cs', 'tests/ZilliaxBattlecryTests.cs')
+          Write-Host ("Passed {0} detection tests" -f [ZilliaxBattlecryTests]::Run())
       - uses: actions/upload-artifact@v4
         with:
           name: Graveyard-patched

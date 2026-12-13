@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using HearthDb.Enums;
+using Hearthstone_Deck_Tracker;
+using Hearthstone_Deck_Tracker.Hearthstone;
+using HDT.Plugins.Graveyard;
+
+// Minimal doubles for HDT APIs; compile with the actual production detector.
+namespace HearthDb.Enums { public enum GameTag { BATTLECRY, ATTACHED } }
+namespace HearthDb.CardIds.Collectible { public static class Neutral { public const string ZilliaxDeluxe3000 = "TOY_330"; } }
+namespace Hearthstone_Deck_Tracker.Utility.Logging { public static class Log { public static void Info(string message) { Console.WriteLine(message); } } }
+namespace Hearthstone_Deck_Tracker.Hearthstone
+{
+    public class Card
+    {
+        public string Id;
+        public bool ZilliaxCustomizableCosmeticModule, ZilliaxCustomizableFunctionalModule;
+        public string[] Mechanics;
+    }
+    public class Info { public string LatestCardId; public bool Created, Stolen; public int OriginalController = 1; }
+    public class Entity
+    {
+        public int Id;
+        public Card Card;
+        public string CardId { get { return Card.Id; } }
+        public Info Info = new Info();
+        public Dictionary<GameTag,int> Tags = new Dictionary<GameTag,int>();
+        public int GetTag(GameTag tag) { int value; return Tags.TryGetValue(tag, out value) ? value : 0; }
+        public bool HasTag(GameTag tag) { return GetTag(tag) > 0; }
+    }
+    public class Player { public int Id = 1; public List<Entity> CardsPlayedThisMatch = new List<Entity>(); }
+    public class Game { public Player Player = new Player(); public Dictionary<int,Entity> Entities = new Dictionary<int,Entity>(); public bool IsInMenu; }
+    public class Sideboard { public string OwnerCardId = "TOY_330"; public List<Card> Cards = new List<Card>(); }
+    public class Deck { public List<Sideboard> Sideboards = new List<Sideboard>(); }
+}
+namespace Hearthstone_Deck_Tracker
+{
+    public static class Core { public static Game Game = new Game(); }
+    public class DeckList { public static DeckList Instance = new DeckList(); public Deck ActiveDeckVersion = new Deck(); }
+}
+public static class ZilliaxBattlecryTests
+{
+    private static Card Base = new Card { Id = "TOY_330" };
+    private static Card Art = new Card { Id = "TOY_330t8", ZilliaxCustomizableCosmeticModule = true };
+    private static Card Twin = new Card { Id = "TOY_330t97", ZilliaxCustomizableFunctionalModule = true };
+    private static Card Perfect = new Card { Id = "TOY_330t99", ZilliaxCustomizableFunctionalModule = true };
+    private static Card Virus = new Card { Id = "TOY_330t96", ZilliaxCustomizableFunctionalModule = true };
+    private static int count;
+    private static void Check(string test, Card card, bool expected)
+    {
+        bool actual = BattlecryDetection.HasBattlecry(card);
+        if (actual != expected) throw new Exception(test + ": expected " + expected + ", got " + actual);
+        count++;
+    }
+    private static Entity Reset(Card art, params Card[] modules)
+    {
+        Core.Game = new Game();
+        DeckList.Instance.ActiveDeckVersion = new Deck();
+        var sb = new Sideboard();
+        sb.Cards.AddRange(modules);
+        DeckList.Instance.ActiveDeckVersion.Sideboards.Add(sb);
+        var entity = new Entity { Id = 12, Card = art };
+        Core.Game.Player.CardsPlayedThisMatch.Add(entity);
+        return entity;
+    }
+    private static void Attach(Entity entity, Card module, int id)
+    {
+        var attachment = new Entity { Id = id, Card = module };
+        attachment.Tags[GameTag.ATTACHED] = entity.Id;
+        Core.Game.Entities.Add(id, attachment);
+    }
+    public static int Run()
+    {
+        Check("normal battlecry", new Card { Id = "OTHER", Mechanics = new[]{"Battlecry"} }, true);
+        Check("ordinary nonbattlecry", new Card { Id = "OTHER" }, false);
+        var e = Reset(Art, Perfect, Virus);
+        e.Tags[GameTag.BATTLECRY] = 1;
+        Check("event base vs played cosmetic live battlecry", Base, true);
+        e = Reset(Base, Twin, Perfect);
+        Check("event cosmetic vs played base; Twin + Perfect from original deck", Art, true);
+        e = Reset(Art, Perfect, Virus, Art);
+        Check("Twin art is not Twin module", Base, false);
+        e = Reset(Art, Perfect, Virus);
+        e.Info.Created = true;
+        Attach(e, Twin, 19);
+        Check("created copy with attached Twin", Base, true);
+        e = Reset(Art, Twin, Perfect);
+        e.Info.Created = true;
+        Attach(e, Perfect, 19);
+        Attach(e, Virus, 20);
+        Check("created copy with different functional modules", Base, false);
+        e = Reset(Art, Twin, Perfect);
+        e.Info.Stolen = true;
+        Check("stolen entity must not inherit our sideboard", Base, false);
+        e = Reset(Art, Twin, Perfect);
+        e.Info.Created = true;
+        var unrelated = new Entity { Id = 99, Card = Base };
+        Attach(unrelated, Twin, 19);
+        Check("unrelated entity attachment ignored", Base, false);
+        e = Reset(Art, Twin, Perfect);
+        Core.Game.Player.CardsPlayedThisMatch.Add(new Entity { Id = 18, Card = new Card { Id = "OTHER" } });
+        Check("stale earlier Zilliax not reused", Base, false);
+        e = Reset(Art, Perfect, Virus);
+        e.Info.Created = true;
+        e.Tags[GameTag.BATTLECRY] = 1;
+        Check("generated Zilliax live battlecry", Art, true);
+        return count;
+    }
+}

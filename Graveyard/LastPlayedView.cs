@@ -39,7 +39,7 @@ namespace HDT.Plugins.Graveyard
             {
                 Name = "BrilliantMacaw",
                 UpdateOn = GameEvents.OnPlayerPlay,
-                Condition = HasBattlecry,
+                Condition = BattlecryDetection.HasBattlecry,
                 CreateView = () => new BattlecryHistoryView(),
             });
         }
@@ -65,10 +65,16 @@ namespace HDT.Plugins.Graveyard
             {
                 if (card.Id == Shaman.BrilliantMacaw || card.Id == Shaman.Shudderwock)
                 {
-                    if (RecentRepeaters.Count == 2)
-                        RecentRepeaters.RemoveAt(1);
-
-                    RecentRepeaters.Insert(0, (Card)card.Clone());
+                    // Collapse each consecutive run before trimming history.
+                    // Repeated Shudderwocks must not evict the preceding Macaw.
+                    if (RecentRepeaters.Count > 0 && RecentRepeaters[0].Id == card.Id)
+                        RecentRepeaters[0] = (Card)card.Clone();
+                    else
+                    {
+                        RecentRepeaters.Insert(0, (Card)card.Clone());
+                        if (RecentRepeaters.Count > 2)
+                            RecentRepeaters.RemoveAt(2);
+                    }
                 }
                 else
                 {
@@ -80,8 +86,6 @@ namespace HDT.Plugins.Graveyard
                 }
 
                 var visibleRepeaterCount = RecentRepeaters.Count;
-                if (visibleRepeaterCount == 2 && RecentRepeaters[0].Id == RecentRepeaters[1].Id)
-                    visibleRepeaterCount = 1;
 
                 for (var i = 0; i < Rows.Length; i++)
                 {
@@ -96,17 +100,6 @@ namespace HDT.Plugins.Graveyard
                 Visibility = Visibility.Visible;
                 return true;
             }
-        }
-
-        private static bool HasBattlecry(Card card)
-        {
-            if (card.Id != Neutral.ZilliaxDeluxe3000 && !card.ZilliaxCustomizableCosmeticModule)
-                return card.Mechanics?.Contains("Battlecry") == true;
-
-            // HDT records the played entity before raising OnPlayerPlay.
-            // Its live tag reflects the functional modules on this copy of Zilliax.
-            var entity = Hearthstone_Deck_Tracker.Core.Game.Player.CardsPlayedThisMatch.LastOrDefault();
-            return entity?.CardId == card.Id && entity.HasTag(GameTag.BATTLECRY);
         }
 
         internal static ViewConfig MonstrousParrotConfig

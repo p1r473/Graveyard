@@ -7,7 +7,7 @@ using HDT.Plugins.Graveyard;
 
 // Minimal doubles for HDT APIs; compile with the actual production detector.
 namespace HearthDb.Enums { public enum GameTag { BATTLECRY, ATTACHED } }
-namespace HearthDb.CardIds.Collectible { public static class Neutral { public const string ZilliaxDeluxe3000 = "TOY_330"; } }
+namespace HearthDb.CardIds { public static class Collectible { public static class Neutral { public const string ZilliaxDeluxe3000 = "TOY_330"; } } }
 namespace Hearthstone_Deck_Tracker.Utility.Logging { public static class Log { public static void Info(string message) { Console.WriteLine(message); } } }
 namespace Hearthstone_Deck_Tracker.Hearthstone
 {

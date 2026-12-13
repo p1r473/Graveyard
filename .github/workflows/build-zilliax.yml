@@ -19,6 +19,11 @@ jobs:
         run: |
           Add-Type -Path @('Graveyard/BattlecryDetection.cs', 'tests/ZilliaxBattlecryTests.cs')
           Write-Host ("Passed {0} detection tests" -f [ZilliaxBattlecryTests]::Run())
+      - name: Test mill alert logic
+        shell: pwsh
+        run: |
+          Add-Type -Path @('Graveyard/MillOpportunity.cs', 'tests/MillOpportunityTests.cs')
+          Write-Host ("Passed {0} mill alert tests" -f [MillOpportunityTests]::Run())
       - uses: actions/upload-artifact@v4
         with:
           name: Graveyard-patched

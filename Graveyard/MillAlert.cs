@@ -66,19 +66,24 @@ namespace HDT.Plugins.Graveyard
                 var game = Core.Game;
                 var player = game.PlayerEntity;
                 if (game.IsInMenu || game.IsBattlegroundsMatch || game.IsMercenariesMatch ||
-                    !game.IsMulliganDone || player == null || !player.HasTag(GameTag.CURRENT_PLAYER))
+                    !game.IsMulliganDone || player == null)
                 {
                     Hide();
                     return;
                 }
 
-                int mana = MillOpportunity.AvailableMana(player.GetTag(GameTag.RESOURCES),
-                    player.GetTag(GameTag.RESOURCES_USED), player.GetTag(GameTag.TEMP_RESOURCES));
+                bool ownTurn = player.HasTag(GameTag.CURRENT_PLAYER);
+                int mana = ownTurn
+                    ? MillOpportunity.AvailableMana(player.GetTag(GameTag.RESOURCES),
+                        player.GetTag(GameTag.RESOURCES_USED), player.GetTag(GameTag.TEMP_RESOURCES))
+                    : MillOpportunity.NextTurnMana(player.GetTag(GameTag.RESOURCES),
+                        game.Player.MaxMana, player.GetTag(GameTag.OVERLOAD_OWED));
 
                 // Use the entity's current COST tag, including zero-cost
-                // discounts. Static card costs are only a fallback.
+                // discounts. Static card costs are only a fallback. During the
+                // enemy turn, do not let turn-dependent CANT_PLAY suppress the preview.
                 var held = game.Player.Hand
-                    .Where(e => e.HasCardId && !e.HasTag(GameTag.CANT_PLAY))
+                    .Where(e => e.HasCardId && (!ownTurn || !e.HasTag(GameTag.CANT_PLAY)))
                     .Select(e => new KeyValuePair<string, int>(e.CardId,
                         e.Tags.ContainsKey(GameTag.COST) ? e.GetTag(GameTag.COST) : e.Card.Cost));
 
@@ -86,7 +91,7 @@ namespace HDT.Plugins.Graveyard
                 if (maxHandSize <= 0)
                     maxHandSize = 10;
                 bool show = _opportunity.Evaluate(held, game.Opponent.HandCount, maxHandSize,
-                    mana, true, game.PlayerBoardCount < 7, game.Opponent.DeckCount > 0);
+                    mana, game.PlayerBoardCount < 7, game.Opponent.DeckCount > 0);
 
                 if (!show || (_outline == null && !Bind()))
                 {

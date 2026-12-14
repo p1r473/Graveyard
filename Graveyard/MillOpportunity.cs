@@ -46,11 +46,21 @@ namespace HDT.Plugins.Graveyard
             return Math.Max(0, resources + temporary - used);
         }
 
+        internal static int NextTurnMana(int resources, int maxMana, int overloadOwed)
+        {
+            // Current-turn spent mana and temporary mana do not carry forward.
+            // Gain one crystal up to the player's actual cap, then apply
+            // any pending Overload for the upcoming turn.
+            int cap = maxMana > 0 ? maxMana : 10;
+            return Math.Max(0, Math.Min(cap, Math.Max(0, resources) + 1)
+                - Math.Max(0, overloadOwed));
+        }
+
         internal bool Evaluate(IEnumerable<KeyValuePair<string, int>> heldCards,
-            int handCount, int maxHandSize, int availableMana, bool ownTurn,
+            int handCount, int maxHandSize, int availableMana,
             bool hasBoardSpace, bool opponentHasDeck)
         {
-            if (!ownTurn || !hasBoardSpace || !opponentHasDeck ||
+            if (!hasBoardSpace || !opponentHasDeck ||
                 maxHandSize <= 0 || handCount < 0)
                 return false;
             int free = maxHandSize - handCount;

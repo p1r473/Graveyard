@@ -12,10 +12,26 @@ public static class MillOpportunityTests
         if (actual != expected) throw new Exception(name + ": expected " + expected + ", got " + actual);
         count++;
     }
+    private static CardEffectProfile Resolve(string id)
+    {
+        switch (CardEffectRules.BaseId(id))
+        {
+            case "ETC_425": return CardEffectRules.Analyze("Battlecry: Add two 3/3 Bots to your opponent's hand.", true);
+            case "EX1_014": return CardEffectRules.Analyze("Battlecry: Give your opponent 2 Bananas.", true);
+            case "DED_509": return CardEffectRules.Analyze("Battlecry: Repeat the last Battlecry you played.", true);
+            case "GIL_820": return CardEffectRules.Analyze("Battlecry: Repeat all other Battlecries from cards you played this game.", true);
+            case "FUTURE_GIVER": return CardEffectRules.Analyze("Battlecry: Give your opponent 3 Future Tokens.", true);
+            case "COIN": return CardEffectRules.Analyze("Battlecry: Give your opponent a Coin.", true);
+            case "CURSE": return CardEffectRules.Analyze("Give your opponent an Abyssal Curse.", false);
+            case "DRAW": return CardEffectRules.Analyze("Each player draws 2 cards.", false);
+            case "COMPOSITE": return CardEffectRules.Analyze("Battlecry: Give your opponent a Coin. Repeat all other Battlecries from cards you played this game.", true);
+            default: return CardEffectRules.Analyze("", true);
+        }
+    }
     public static int Run()
     {
         count = 0;
-        var m = new MillOpportunity();
+        var m = new MillOpportunity(Resolve);
         var pozzik = new[]{Card("ETC_425",4)};
         var mukla = new[]{Card("CORE_EX1_014",3)};
         var macaw = new[]{Card("DED_509",3)};
@@ -53,12 +69,41 @@ public static class MillOpportunityTests
         Check("Zilliax battlecry supersedes", m.Evaluate(macaw,9,10,3,true,true),false);
         m.RecordPlay("EX1_014",true);
         m.RecordPlay("GIL_820",true);
-        Check("Shudderwock not guaranteed", m.Evaluate(macaw,9,10,3,true,true),false);
+        Check("Macaw repeats giving Shudderwock", m.Evaluate(macaw,9,10,3,true,true),true);
         m.RecordPlay("EX1_014",true);
         m.Reset();
         Check("match reset", m.Evaluate(macaw,9,10,3,true,true),false);
         Check("mana includes temp", MillOpportunity.AvailableMana(4,2,1)==3,true);
         Check("overload clamped", MillOpportunity.AvailableMana(1,2,0)==0,true);
+        var shudder = new[]{Card("GIL_820", 9)};
+        m.Reset();
+        Check("Shudderwock without history", m.Evaluate(shudder,9,10,9,true,true),false);
+        m.RecordPlay("EX1_014",true);
+        m.RecordPlay("OTHER",true);
+        Check("Shudderwock includes older giver", m.Evaluate(shudder,8,10,9,true,true),true);
+        Check("Shudderwock unaffordable", m.Evaluate(shudder,8,10,8,true,true),false);
+        m.RecordPlay("COIN",true);
+        Check("Shudderwock sums recorded gifts", m.Evaluate(shudder,7,10,9,true,true),true);
+        m.RecordPlay("GIL_820",true);
+        m.RecordPlay("GIL_820",true);
+        Check("replays do not inflate history", m.Evaluate(shudder,6,10,9,true,true),false);
+        Check("generic giver beyond old ids", m.Evaluate(new[]{Card("FUTURE_GIVER",4)},7,10,4,true,true),true);
+        Check("one gift cannot fill two slots", m.Evaluate(new[]{Card("COIN",2)},8,10,2,true,true),false);
+        Check("one gift fills one slot", m.Evaluate(new[]{Card("COIN",2)},9,10,2,true,true),true);
+        Check("spell works with full board", m.Evaluate(new[]{Card("CURSE",3)},9,10,3,false,true),true);
+        Check("draw spell with full board", m.Evaluate(new[]{Card("DRAW",2)},8,10,2,false,2,10),true);
+        Check("draw needs enough deck cards", m.Evaluate(new[]{Card("DRAW",2)},8,10,2,false,1,10),false);
+        m.Reset();
+        m.RecordPlay("CURSE",false);
+        Check("spells not Shudderwock history", m.Evaluate(shudder,9,10,9,true,true),false);
+        var composite = new[]{Card("COMPOSITE", 4)};
+        Check("replay card includes own gift", m.Evaluate(composite,9,10,4,true,true),true);
+        m.RecordPlay("EX1_014",true);
+        Check("replay card includes own and previous gifts", m.Evaluate(composite,7,10,4,true,true),true);
+        m.RecordPlay("COMPOSITE",true);
+        Check("last composite replay", m.Evaluate(macaw,7,10,3,true,true),true);
+        Check("composite records only own contribution", m.Evaluate(shudder,6,10,9,true,true),false);
         return count;
     }
 }
+

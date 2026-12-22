@@ -83,6 +83,37 @@ namespace HDT.Plugins.Graveyard
                 ? "no battlecry evidence" : "no matching played entity");
         }
 
+
+        internal static string GetEnglishBattlecryText(Card card)
+        {
+            if (card == null) return "";
+            if (!IsZilliax(card)) return card.EnglishText ?? "";
+            var game = Core.Game;
+            var player = game.Player;
+            var entity = player.CardsPlayedThisMatch.LastOrDefault();
+            var matches = entity != null && (entity.CardId == card.Id ||
+                IsZilliax(entity.Card) || entity.Info.LatestCardId == card.Id);
+            if (matches)
+            {
+                var attached = game.Entities.Values
+                    .Where(e => e.GetTag(GameTag.ATTACHED) == entity.Id)
+                    .Select(e => e.Card)
+                    .Where(c => c != null && (c.Id == TwinModule || c.ZilliaxCustomizableFunctionalModule))
+                    .Where(IsBattlecryModule).ToList();
+                if (attached.Count > 0)
+                    return string.Join(" ", attached.Select(c => c.EnglishText));
+            }
+            if ((matches && !entity.Info.Created && !entity.Info.Stolen
+                 && entity.Info.OriginalController == player.Id) || game.IsInMenu)
+            {
+                var sideboard = DeckList.Instance.ActiveDeckVersion?.Sideboards?
+                    .FirstOrDefault(s => s.OwnerCardId == Neutral.ZilliaxDeluxe3000);
+                if (sideboard != null)
+                    return string.Join(" ", sideboard.Cards.Where(IsBattlecryModule).Select(c => c.EnglishText));
+            }
+            return card.EnglishText ?? "";
+        }
+
         private static bool Trace(Card card, string entityCardId, bool result, string reason)
         {
             Log.Info($"Graveyard Zilliax battlecry: card={card.Id}, entity={entityCardId}, result={result}, reason={reason}");
@@ -90,3 +121,4 @@ namespace HDT.Plugins.Graveyard
         }
     }
 }
+

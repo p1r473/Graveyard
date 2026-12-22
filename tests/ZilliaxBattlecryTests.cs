@@ -14,6 +14,7 @@ namespace Hearthstone_Deck_Tracker.Hearthstone
     public class Card
     {
         public string Id;
+        public string EnglishText;
         public bool ZilliaxCustomizableCosmeticModule, ZilliaxCustomizableFunctionalModule;
         public string[] Mechanics;
     }
@@ -42,7 +43,7 @@ public static class ZilliaxBattlecryTests
 {
     private static Card Base = new Card { Id = "TOY_330" };
     private static Card Art = new Card { Id = "TOY_330t8", ZilliaxCustomizableCosmeticModule = true };
-    private static Card Twin = new Card { Id = "TOY_330t97", ZilliaxCustomizableFunctionalModule = true };
+    private static Card Twin = new Card { Id = "TOY_330t97", ZilliaxCustomizableFunctionalModule = true, EnglishText = "Battlecry: Summon a copy of this." };
     private static Card Perfect = new Card { Id = "TOY_330t99", ZilliaxCustomizableFunctionalModule = true };
     private static Card Virus = new Card { Id = "TOY_330t96", ZilliaxCustomizableFunctionalModule = true };
     private static int count;
@@ -104,6 +105,22 @@ public static class ZilliaxBattlecryTests
         e.Info.Created = true;
         e.Tags[GameTag.BATTLECRY] = 1;
         Check("generated Zilliax live battlecry", Art, true);
+        e = Reset(Art, Twin, Perfect);
+        if (!BattlecryDetection.GetEnglishBattlecryText(Base).Contains("copy of this")) throw new Exception("original Twin effect text");
+        count++;
+        e = Reset(Art, Perfect, Virus);
+        e.Info.Created = true;
+        Attach(e, Twin, 19);
+        if (!BattlecryDetection.GetEnglishBattlecryText(Base).Contains("copy of this")) throw new Exception("generated attached Twin effect text");
+        count++;
+        e = Reset(Art, Twin, Perfect);
+        e.Info.Created = true;
+        if (BattlecryDetection.GetEnglishBattlecryText(Base).Contains("copy of this")) throw new Exception("generated card must not inherit deck copy effect");
+        count++;
+        var normal = new Card { Id = "NORMAL", EnglishText = "Battlecry: Freeze a minion." };
+        if (BattlecryDetection.GetEnglishBattlecryText(normal) != normal.EnglishText) throw new Exception("ordinary effect text");
+        count++;
         return count;
     }
 }
+

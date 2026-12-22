@@ -6,38 +6,40 @@ namespace HDT.Plugins.Graveyard
 {
     internal sealed class MillOpportunity
     {
-        private const string Pozzik = "ETC_425";
-        private const string Mukla = "EX1_014";
-        private const string Macaw = "DED_509";
-        private bool _lastAddsCards;
+        private readonly Func<string, CardEffectProfile> _resolve;
+        private readonly List<CardEffectProfile> _battlecries = new List<CardEffectProfile>();
+        private CardEffectProfile _last = new CardEffectProfile();
 
-        private static string BaseId(string id)
+        internal MillOpportunity(Func<string, CardEffectProfile> resolve)
         {
-            if (id != null && (id.StartsWith("CORE_") || id.StartsWith("VAN_")))
-                return id.Substring(id.IndexOf('_') + 1);
-            return id;
-        }
-
-        private static bool IsHandFiller(string id)
-        {
-            id = BaseId(id);
-            return id == Pozzik || id == Mukla;
+            _resolve = resolve;
         }
 
         internal void Reset()
         {
-            _lastAddsCards = false;
+            _battlecries.Clear();
+            _last = new CardEffectProfile();
         }
 
         internal void RecordPlay(string cardId, bool isBattlecry)
         {
-            cardId = BaseId(cardId);
-            if (IsHandFiller(cardId))
-                _lastAddsCards = true;
-            else if (cardId != Macaw && isBattlecry)
-                _lastAddsCards = false;
-            // Consecutive Macaws repeat the same Battlecry. Shudderwock
-            // is intentionally not assumed to guarantee a full enemy hand.
+            if (isBattlecry) RecordPlay(_resolve(cardId));
+        }
+
+        internal void RecordPlay(CardEffectProfile effect)
+        {
+            if (effect.RepeatLast || effect.RepeatAll)
+            {
+                _last = CardEffectProfile.Combine((effect.RepeatAll ? (IEnumerable<CardEffectProfile>)_battlecries : new[] { _last })
+                    .Concat(new[] { effect }));
+                if (effect.Gifts > 0 || effect.Draws > 0 || effect.OwnDeckGifts > 0 || effect.DrawUntil > 0)
+                    _battlecries.Add(CardEffectProfile.Combine(new[] { effect }));
+            }
+            else
+            {
+                _last = effect;
+                _battlecries.Add(effect);
+            }
         }
 
         internal static int AvailableMana(int resources, int used, int temporary)
@@ -48,9 +50,6 @@ namespace HDT.Plugins.Graveyard
 
         internal static int NextTurnMana(int resources, int maxMana, int overloadOwed)
         {
-            // Current-turn spent mana and temporary mana do not carry forward.
-            // Gain one crystal up to the player's actual cap, then apply
-            // any pending Overload for the upcoming turn.
             int cap = maxMana > 0 ? maxMana : 10;
             return Math.Max(0, Math.Min(cap, Math.Max(0, resources) + 1)
                 - Math.Max(0, overloadOwed));
@@ -60,15 +59,26 @@ namespace HDT.Plugins.Graveyard
             int handCount, int maxHandSize, int availableMana,
             bool hasBoardSpace, bool opponentHasDeck)
         {
-            if (!hasBoardSpace || !opponentHasDeck ||
-                maxHandSize <= 0 || handCount < 0)
-                return false;
-            int free = maxHandSize - handCount;
-            if (free != 1 && free != 2)
-                return false;
+            return Evaluate(heldCards, handCount, maxHandSize, availableMana,
+                hasBoardSpace, opponentHasDeck ? int.MaxValue : 0, int.MaxValue);
+        }
 
-            return heldCards.Any(card => card.Value >= 0 && card.Value <= availableMana &&
-                (IsHandFiller(card.Key) || (BaseId(card.Key) == Macaw && _lastAddsCards)));
+        internal bool Evaluate(IEnumerable<KeyValuePair<string, int>> heldCards,
+            int handCount, int maxHandSize, int availableMana,
+            bool hasBoardSpace, int opponentDeckCount, int ownDeckCount)
+        {
+            if (opponentDeckCount <= 0 || maxHandSize <= 0 || handCount < 0) return false;
+            int free = maxHandSize - handCount;
+            if (free <= 0) return false;
+            return heldCards.Any(card =>
+            {
+                if (card.Value < 0 || card.Value > availableMana) return false;
+                var held = _resolve(card.Key);
+                if (held.RequiresBoardSpace && !hasBoardSpace) return false;
+                var effect = held.RepeatAll ? CardEffectProfile.Combine(_battlecries.Concat(new[] { held }))
+                    : held.RepeatLast ? CardEffectProfile.Combine(new[] { _last, held }) : held;
+                return effect.PotentialGain(handCount, opponentDeckCount, ownDeckCount) >= free;
+            });
         }
     }
 }

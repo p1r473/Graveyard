@@ -13,15 +13,15 @@ namespace HDT.Plugins.Graveyard
 {
     internal sealed class MillAlert : IDisposable
     {
-        private readonly MillOpportunity _opportunity = new MillOpportunity();
+        private readonly MillOpportunity _opportunity = new MillOpportunity(CardEffectCatalog.Describe);
         private Border _outline;
         private Canvas _counter;
         private bool _loggedError;
 
         internal bool RecordPlay(Card card)
         {
-            if (card != null && !Core.Game.IsInMenu)
-                _opportunity.RecordPlay(card.Id, BattlecryDetection.HasBattlecry(card));
+            if (card != null && !Core.Game.IsInMenu && BattlecryDetection.HasBattlecry(card))
+                _opportunity.RecordPlay(CardEffectCatalog.DescribePlayed(card));
             return false;
         }
 
@@ -84,6 +84,9 @@ namespace HDT.Plugins.Graveyard
                 // enemy turn, do not let turn-dependent CANT_PLAY suppress the preview.
                 var held = game.Player.Hand
                     .Where(e => e.HasCardId && (!ownTurn || !e.HasTag(GameTag.CANT_PLAY)))
+                    .Where(e => !ownTurn || !CardEffectCatalog.Describe(e.CardId).OutcastOnlyYou
+                        || (e.GetTag(GameTag.ZONE_POSITION) != 1
+                            && e.GetTag(GameTag.ZONE_POSITION) != game.Player.Hand.Count()))
                     .Select(e => new KeyValuePair<string, int>(e.CardId,
                         e.Tags.ContainsKey(GameTag.COST) ? e.GetTag(GameTag.COST) : e.Card.Cost));
 
@@ -91,7 +94,7 @@ namespace HDT.Plugins.Graveyard
                 if (maxHandSize <= 0)
                     maxHandSize = 10;
                 bool show = _opportunity.Evaluate(held, game.Opponent.HandCount, maxHandSize,
-                    mana, game.PlayerBoardCount < 7, game.Opponent.DeckCount > 0);
+                    mana, game.PlayerBoardCount < 7, game.Opponent.DeckCount, game.Player.DeckCount);
 
                 if (!show || (_outline == null && !Bind()))
                 {
@@ -132,3 +135,4 @@ namespace HDT.Plugins.Graveyard
         }
     }
 }
+

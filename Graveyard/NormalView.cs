@@ -14,6 +14,7 @@ namespace HDT.Plugins.Graveyard
 		public List<Card> Cards;
 		public HearthstoneTextBlock Label;
 		public AnimatedCardList View;
+		public bool SortByCostDescending { get; set; }
 
 		public NormalView()
 		{
@@ -39,7 +40,10 @@ namespace HDT.Plugins.Graveyard
 			{
 				Cards.Add(card.Clone() as Card);
 			}
-			View.Update(Cards, false);
+			var displayCards = SortByCostDescending
+				? Cards.OrderByDescending(c => c.Cost).ToList()
+				: Cards;
+			View.Update(displayCards, false);
 
 			Visibility = Visibility.Visible;
 

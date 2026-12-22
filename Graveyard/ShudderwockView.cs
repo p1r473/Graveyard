@@ -13,7 +13,7 @@ namespace HDT.Plugins.Graveyard
             {
 				Name = "Shudderwock",
 				Enabled = "ShudderwockEnabled",
-				CreateView = () => new NormalView(),
+				CreateView = () => new NormalView { SortByCostDescending = true },
 				UpdateOn = GameEvents.OnPlayerPlay,
 				Condition = BattlecryDetection.HasBattlecry,
 			});

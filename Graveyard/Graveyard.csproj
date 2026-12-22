@@ -119,6 +119,8 @@
     <Compile Include="CardEffectRules.cs" />
     <Compile Include="CardEffectCatalog.cs" />
     <Compile Include="ShudderwockListView.cs" />
+    <Compile Include="ShudderwockDeckCount.cs" />
+    <Compile Include="ShudderwockDeckCounter.cs" />
     <Compile Include="MillAlert.cs" />
     <Compile Include="CavernsView.cs" />
     <Compile Include="ChancesTracker.cs" />

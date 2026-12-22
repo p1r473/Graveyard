@@ -54,6 +54,7 @@ public static class CardEffectRulesTests
         Check("reactive draw not giver", Minion("Battlecry: Whenever your opponent draws a card next turn, they take 2 damage.").Draws == 0);
         Check("secret not immediate", Spell("Secret: After your opponent casts a spell, draw 2 cards.").Draws == 0);
         Check("discover opponent deck", Minion("Battlecry: Discover a card in your opponent's deck. They draw theirs as well.").Draws == 1);
+        Check("plagues are not immediate draws", Minion("Battlecry: Shuffle all three Plagues into your opponent's deck. Plagues they draw this game are unending.").Draws == 0);
         Check("random spells gift potential", Minion("Battlecry: Draw 5 cards. Give any spells drawn to your opponent.").OwnDeckGifts == 5);
         Check("chosen drawn card gift", Spell("Draw 3 cards. Pick one to give to your opponent.").OwnDeckGifts == 1);
         Check("opponent draws your cards", Minion("Battlecry: You draw your 2 highest Cost cards. Your opponent draws your 2 lowest Cost cards.").OwnDeckGifts == 2);

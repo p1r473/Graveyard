@@ -87,6 +87,7 @@ namespace HDT.Plugins.Graveyard
 
 		private StackPanel FirstPanel;
         private readonly MillAlert _millAlert = new MillAlert();
+        private readonly ShudderwockDeckCounter _deckCounter = new ShudderwockDeckCounter();
 
 		public static InputManager Input;
 
@@ -146,6 +147,7 @@ namespace HDT.Plugins.Graveyard
 		public void Dispose()
 		{
             _millAlert.Dispose();
+            _deckCounter.Dispose();
 			Core.OverlayCanvas.Children.Remove(FriendlyPanel);
 			Core.OverlayCanvas.Children.Remove(EnemyPanel);
 			Input.Dispose();
@@ -162,6 +164,7 @@ namespace HDT.Plugins.Graveyard
 		public void Update()
         {
             _millAlert.Update();
+            _deckCounter.Update();
 			var visibility = (Core.Game.IsInMenu && Hearthstone_Deck_Tracker.Config.Instance.HideInMenu)
 				|| Core.Game.IsBattlegroundsMatch
                 || Core.Game.IsMercenariesMatch ? Visibility.Collapsed : Visibility.Visible;
@@ -194,6 +197,7 @@ namespace HDT.Plugins.Graveyard
 		{
 			ClearUI();
             _millAlert.Reset();
+            _deckCounter.Reset();
 
 			_PlayerCardList = null;
 

@@ -22,9 +22,10 @@ jobs:
       - name: Test mill and card-effect logic
         shell: pwsh
         run: |
-          Add-Type -Path @('Graveyard/CardEffectRules.cs', 'Graveyard/MillOpportunity.cs', 'tests/MillOpportunityTests.cs', 'tests/CardEffectRulesTests.cs')
+          Add-Type -Path @('Graveyard/CardEffectRules.cs', 'Graveyard/MillOpportunity.cs', 'Graveyard/ShudderwockDeckCount.cs', 'tests/MillOpportunityTests.cs', 'tests/CardEffectRulesTests.cs', 'tests/ShudderwockDeckCountTests.cs')
           Write-Host ("Passed {0} mill alert tests" -f [MillOpportunityTests]::Run())
           Write-Host ("Passed {0} card-effect tests" -f [CardEffectRulesTests]::Run())
+          Write-Host ("Passed {0} deck-count tests" -f [ShudderwockDeckCountTests]::Run())
       - uses: actions/upload-artifact@v4
         with:
           name: Graveyard-patched

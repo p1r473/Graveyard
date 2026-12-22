@@ -144,7 +144,7 @@ namespace HDT.Plugins.Graveyard
                 else if (draw.StartsWith("your ", StringComparison.Ordinal)) effect.OwnDeckGifts += Count(draw);
                 else effect.Draws += Count(draw);
             }
-            if (effect.Draws == 0 && body.Contains("opponent's deck") && Regex.IsMatch(body, @"\bthey draw\b")) effect.Draws = 1;
+            if (effect.Draws == 0 && body.Contains("opponent's deck") && Regex.IsMatch(body, @"(?:^|[.!?])\s*they draw\b")) effect.Draws = 1;
             return effect;
         }
     }

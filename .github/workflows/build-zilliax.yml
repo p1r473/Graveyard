@@ -32,7 +32,7 @@ jobs:
         run: |
           $framework = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
           $library = (Resolve-Path 'lib').Path
-          $arguments = @('/nologo', '/target:exe', '/out:lib/NativeDeckCountSlotTests.exe', ("/reference:{0}/WPF/PresentationFramework.dll" -f $framework), ("/reference:{0}/WPF/PresentationCore.dll" -f $framework), ("/reference:{0}/WPF/WindowsBase.dll" -f $framework), ("/reference:{0}/System.Xaml.dll" -f $framework), ("/reference:{0}/HearthstoneDeckTracker.exe" -f $library), 'Graveyard/NativeDeckCountSlot.cs', 'tests/NativeDeckCountSlotTests.cs')
+          $arguments = @('/nologo', '/target:exe', ("/out:{0}" -f (Join-Path $library 'NativeDeckCountSlotTests.exe')), ("/reference:{0}" -f (Join-Path $framework 'WPF\PresentationFramework.dll')), ("/reference:{0}" -f (Join-Path $framework 'WPF\PresentationCore.dll')), ("/reference:{0}" -f (Join-Path $framework 'WPF\WindowsBase.dll')), ("/reference:{0}" -f (Join-Path $framework 'System.Xaml.dll')), ("/reference:{0}" -f (Join-Path $library 'HearthstoneDeckTracker.exe')), (Resolve-Path 'Graveyard/NativeDeckCountSlot.cs').Path, (Resolve-Path 'tests/NativeDeckCountSlotTests.cs').Path)
           & (Join-Path $framework 'csc.exe') @arguments
           if ($LASTEXITCODE -ne 0) { throw 'Native count-slot test compilation failed' }
           & ./lib/NativeDeckCountSlotTests.exe $library

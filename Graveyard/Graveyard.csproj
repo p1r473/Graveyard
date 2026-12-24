@@ -115,6 +115,7 @@
     <Compile Include="TurnUpdatePoller.cs" />
     <Compile Include="CardExtensions.cs" />
     <Compile Include="BattlecryDetection.cs" />
+    <Compile Include="ZilliaxDisplayCost.cs" />
     <Compile Include="MillOpportunity.cs" />
     <Compile Include="CardEffectRules.cs" />
     <Compile Include="CardEffectCatalog.cs" />

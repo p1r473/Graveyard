@@ -2,6 +2,7 @@ using Hearthstone_Deck_Tracker.Controls;
 using Hearthstone_Deck_Tracker.Utility.Logging;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -33,7 +34,17 @@ namespace HDT.Plugins.Graveyard
 
         public override bool Update(Card card)
         {
-            if (!base.Update(card)) return false;
+            var displayCard = ZilliaxDisplayCost.Resolve(card);
+            if (!base.Update(displayCard)) return false;
+            if (displayCard != card)
+            {
+                var match = Cards.FirstOrDefault(c => c.Name == card.Name);
+                if (match != null && match.Cost != displayCard.Cost)
+                {
+                    match.Cost = displayCard.Cost;
+                    View.Update(Cards.OrderByDescending(c => c.Cost).ToList(), false);
+                }
+            }
             if (CardEffectCatalog.IsUtility(card.Id)) _highlighted[card.Name] = true;
             else if (CardEffectCatalog.DescribePlayed(card).Combo != ComboPart.None)
                 _highlighted[card.Name] = false;

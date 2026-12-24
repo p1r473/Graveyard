@@ -63,6 +63,7 @@ namespace HDT.Plugins.Graveyard
 
             public override bool Update(Card card)
             {
+                card = ZilliaxDisplayCost.Resolve(card);
                 if (card.Id == Shaman.BrilliantMacaw || card.Id == Shaman.Shudderwock)
                 {
                     // Collapse each consecutive run before trimming history.

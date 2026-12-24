@@ -14,11 +14,11 @@ jobs:
       - run: .\scripts\update-libraries.ps1
       - run: nuget restore Graveyard.sln
       - run: msbuild Graveyard.sln /p:Platform=x64 /p:Configuration=Release
-      - name: Test production Battlecry detection
+      - name: Test production Battlecry detection and Zilliax display cost
         shell: pwsh
         run: |
-          Add-Type -Path @('Graveyard/BattlecryDetection.cs', 'tests/ZilliaxBattlecryTests.cs')
-          Write-Host ("Passed {0} detection tests" -f [ZilliaxBattlecryTests]::Run())
+          Add-Type -Path @('Graveyard/BattlecryDetection.cs', 'Graveyard/ZilliaxDisplayCost.cs', 'tests/ZilliaxBattlecryTests.cs')
+          Write-Host ("Passed {0} detection and display tests" -f [ZilliaxBattlecryTests]::Run())
       - name: Test mill and card-effect logic
         shell: pwsh
         run: |

@@ -87,7 +87,7 @@ namespace HDT.Plugins.Graveyard
 
 		private StackPanel FirstPanel;
         private readonly MillAlert _millAlert = new MillAlert();
-        private readonly ShudderwockDeckCounter _deckCounter = new ShudderwockDeckCounter();
+        private readonly DeckCopyCounter _deckCounter = new DeckCopyCounter();
 
 		public static InputManager Input;
 

@@ -22,10 +22,21 @@ jobs:
       - name: Test mill and card-effect logic
         shell: pwsh
         run: |
-          Add-Type -Path @('Graveyard/CardEffectRules.cs', 'Graveyard/MillOpportunity.cs', 'Graveyard/ShudderwockDeckCount.cs', 'tests/MillOpportunityTests.cs', 'tests/CardEffectRulesTests.cs', 'tests/ShudderwockDeckCountTests.cs')
+          Add-Type -Path @('Graveyard/CardEffectRules.cs', 'Graveyard/MillOpportunity.cs', 'Graveyard/ShudderwockDeckCount.cs', 'Graveyard/DeckCopyCount.cs', 'tests/MillOpportunityTests.cs', 'tests/CardEffectRulesTests.cs', 'tests/ShudderwockDeckCountTests.cs', 'tests/DeckCopyCountTests.cs')
           Write-Host ("Passed {0} mill alert tests" -f [MillOpportunityTests]::Run())
           Write-Host ("Passed {0} card-effect tests" -f [CardEffectRulesTests]::Run())
           Write-Host ("Passed {0} deck-count tests" -f [ShudderwockDeckCountTests]::Run())
+          Write-Host ("Passed {0} generic deck-count tests" -f [DeckCopyCountTests]::Run())
+      - name: Test native HDT count-slot layout
+        shell: pwsh
+        run: |
+          $framework = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
+          $library = (Resolve-Path 'lib').Path
+          $arguments = @('/nologo', '/target:exe', '/out:lib/NativeDeckCountSlotTests.exe', ("/reference:{0}/WPF/PresentationFramework.dll" -f $framework), ("/reference:{0}/WPF/PresentationCore.dll" -f $framework), ("/reference:{0}/WPF/WindowsBase.dll" -f $framework), ("/reference:{0}/System.Xaml.dll" -f $framework), ("/reference:{0}/HearthstoneDeckTracker.exe" -f $library), 'Graveyard/NativeDeckCountSlot.cs', 'tests/NativeDeckCountSlotTests.cs')
+          & (Join-Path $framework 'csc.exe') @arguments
+          if ($LASTEXITCODE -ne 0) { throw 'Native count-slot test compilation failed' }
+          & ./lib/NativeDeckCountSlotTests.exe $library
+          if ($LASTEXITCODE -ne 0) { throw 'Native count-slot tests failed' }
       - uses: actions/upload-artifact@v4
         with:
           name: Graveyard-patched

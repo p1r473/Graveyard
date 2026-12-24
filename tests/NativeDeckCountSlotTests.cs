@@ -1,0 +1,208 @@
+using System;
+using System.IO;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Hearthstone_Deck_Tracker;
+using HDT.Plugins.Graveyard;
+
+public class CountSlotTestModel
+{
+    public bool IsCountVisible { get; set; }
+    public bool IsCreatedIconVisible { get { return true; } }
+    public int Count { get { return 1; } }
+    public Visibility LocalVisibility { get { return Visibility.Visible; } }
+}
+
+public static class NativeDeckCountSlotTests
+{
+    private static string _libraries;
+    private static int _checks;
+    private static readonly ImageSource Star = new DrawingImage(new GeometryDrawing(Brushes.Gold, null, Geometry.Parse("M 5,0 L 6,3 L 10,4 L 7,6 L 8,10 L 5,8 L 2,10 L 3,6 L 0,4 L 4,3 Z")));
+    private sealed class Fixture
+    {
+        internal Grid Row = new Grid();
+        internal Control Count = new Control { Width = 23, Height = 34 };
+        internal Control Gift = new Control { Width = 23, Height = 34 };
+        internal Control Decoy = new Control();
+        internal ControlTemplate Original = Template();
+        internal Fixture(bool visible)
+        {
+            Row.DataContext = new CountSlotTestModel { IsCountVisible = visible };
+            Count.Style = Style("IsCountVisible", Original);
+            Gift.Style = Style("IsCreatedIconVisible", Template());
+            var decoyStyle = new Style(typeof(Control));
+            var trigger = new DataTrigger { Binding = new Binding("IsCountVisible"), Value = true };
+            trigger.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(1)));
+            decoyStyle.Triggers.Add(trigger);
+            Decoy.Style = decoyStyle;
+            Row.Children.Add(Decoy);
+            Row.Children.Add(Count);
+            Row.Children.Add(Gift);
+            Layout(Row);
+        }
+    }
+
+    private static ControlTemplate Template()
+    {
+        var border = new FrameworkElementFactory(typeof(Border));
+        border.SetValue(Border.BackgroundProperty, Brushes.DarkSlateGray);
+        var grid = new FrameworkElementFactory(typeof(Grid));
+        var text = new FrameworkElementFactory(typeof(OutlinedTextBlock));
+        text.SetValue(OutlinedTextBlock.FontFamilyProperty, new FontFamily("Arial"));
+        text.SetValue(OutlinedTextBlock.FontSizeProperty, 17.0);
+        text.SetValue(OutlinedTextBlock.FillProperty, Brushes.Gold);
+        text.SetBinding(OutlinedTextBlock.TextProperty, new Binding("Count"));
+        grid.AppendChild(text);
+        var star = new FrameworkElementFactory(typeof(Image));
+        star.SetValue(Image.SourceProperty, Star);
+        grid.AppendChild(star);
+        border.AppendChild(grid);
+        return new ControlTemplate(typeof(Control)) { VisualTree = border };
+    }
+
+    private static Style Style(string role, ControlTemplate template)
+    {
+        var result = new Style(typeof(Control));
+        result.Setters.Add(new Setter(UIElement.VisibilityProperty, Visibility.Collapsed));
+        var trigger = new DataTrigger { Binding = new Binding(role), Value = true };
+        trigger.Setters.Add(new Setter(UIElement.VisibilityProperty, Visibility.Visible));
+        trigger.Setters.Add(new Setter(Control.TemplateProperty, template));
+        result.Triggers.Add(trigger);
+        return result;
+    }
+
+    private static void Layout(FrameworkElement element)
+    {
+        element.Measure(new Size(300, 34));
+        element.Arrange(new Rect(0, 0, 300, 34));
+        element.UpdateLayout();
+        Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.DataBind, new Action(delegate { }));
+    }
+
+    private static T Find<T>(DependencyObject node) where T : DependencyObject
+    {
+        var found = node as T;
+        if (found != null) return found;
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+        {
+            found = Find<T>(VisualTreeHelper.GetChild(node, i));
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private static void Check(bool pass, string message)
+    {
+        if (!pass) throw new Exception(message);
+        _checks++;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void Run()
+    {
+        var fixture = new Fixture(true);
+        var giftTemplate = fixture.Gift.Template;
+        var slot = NativeDeckCountSlot.TryCreate(fixture.Row, 3);
+        Check(slot != null, "Count control recognized through native style trigger");
+        Layout(fixture.Row);
+        Check(fixture.Count.Template != fixture.Original, "Native count template replaced");
+        Check(fixture.Decoy.ReadLocalValue(Control.TemplateProperty) == DependencyProperty.UnsetValue, "Margin-only trigger is not a count slot");
+        Check(Find<Image>(fixture.Count) == null, "Legendary star image removed from count template");
+        Check(Find<OutlinedTextBlock>(fixture.Count).Text == "3", "Remaining deck count rendered");
+        Check(ReferenceEquals(Find<Border>(fixture.Count).Background, Brushes.DarkSlateGray), "Native count background preserved");
+        Check(Find<OutlinedTextBlock>(fixture.Count).FontSize == 17, "Native count font size preserved");
+        Check(fixture.Count.Width == 23, "Native count slot width preserved");
+        Check(fixture.Gift.Visibility == Visibility.Collapsed && fixture.Gift.Template == giftTemplate, "Created-card gift replaced by numeric count");
+        foreach (int count in new[] { 1, 2, 12, 0 })
+        {
+            slot.SetRemaining(count);
+            Layout(fixture.Row);
+            Check(Find<OutlinedTextBlock>(fixture.Count).Text == count.ToString(), "Count update " + count);
+            Check(Find<Image>(fixture.Count) == null, "Star stays absent at count " + count);
+        }
+        Check(((CountSlotTestModel)fixture.Row.DataContext).Count == 1, "Native card model is not modified");
+        slot.Dispose();
+        Layout(fixture.Row);
+        Check(fixture.Count.ReadLocalValue(Control.TemplateProperty) == DependencyProperty.UnsetValue, "Local template override cleared");
+        Check(fixture.Count.ReadLocalValue(UIElement.VisibilityProperty) == DependencyProperty.UnsetValue, "Local visibility override cleared");
+        Check(fixture.Count.Template == fixture.Original && Find<Image>(fixture.Count) != null, "Original native template restored");
+        Check(fixture.Gift.Template == giftTemplate && fixture.Gift.Visibility == Visibility.Visible, "Created-card marker restored after disposal");
+
+        fixture = new Fixture(false);
+        slot = NativeDeckCountSlot.TryCreate(fixture.Row, 0);
+        Layout(fixture.Row);
+        Check(fixture.Count.Visibility == Visibility.Visible && Find<OutlinedTextBlock>(fixture.Count).Text == "0", "Zero count has a visible numeric slot");
+        slot.Dispose();
+        Check(fixture.Count.Visibility == Visibility.Collapsed, "Originally collapsed style restored");
+
+        fixture = new Fixture(true);
+        slot = NativeDeckCountSlot.TryCreate(fixture.Row, 2);
+        fixture.Row.DataContext = new CountSlotTestModel { IsCountVisible = true };
+        Check(slot.IsDisposed && fixture.Count.ReadLocalValue(Control.TemplateProperty) == DependencyProperty.UnsetValue, "Recycled row restores its native template");
+
+        fixture = new Fixture(true);
+        slot = NativeDeckCountSlot.TryCreate(fixture.Row, 2);
+        fixture.Row.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+        Check(slot.IsDisposed, "Unloaded row releases the override");
+
+        fixture = new Fixture(true);
+        fixture.Count.Template = Template();
+        var custom = fixture.Count.Template;
+        Check(NativeDeckCountSlot.TryCreate(fixture.Row, 2) == null && fixture.Count.Template == custom, "Existing local template override respected");
+
+        fixture = new Fixture(true);
+        fixture.Count.SetBinding(UIElement.VisibilityProperty, new Binding("LocalVisibility"));
+        var binding = BindingOperations.GetBindingBase(fixture.Count, UIElement.VisibilityProperty);
+        Check(NativeDeckCountSlot.TryCreate(fixture.Row, 2) == null && ReferenceEquals(binding, BindingOperations.GetBindingBase(fixture.Count, UIElement.VisibilityProperty)), "Existing visibility binding respected");
+
+        fixture = new Fixture(true);
+        slot = NativeDeckCountSlot.TryCreate(fixture.Row, 2);
+        custom = Template();
+        fixture.Count.Template = custom;
+        slot.Dispose();
+        Check(fixture.Count.Template == custom, "Later external template override preserved");
+
+        fixture = new Fixture(true);
+        fixture.Count.Style = new Style(typeof(Control), fixture.Count.Style);
+        slot = NativeDeckCountSlot.TryCreate(fixture.Row, 2);
+        Check(slot != null, "Inherited style trigger recognized");
+        slot.Dispose();
+        Check(NativeDeckCountSlot.TryCreate(new Grid(), 2) == null, "Unrecognized row left unchanged");
+
+        fixture = new Fixture(true);
+        slot = NativeDeckCountSlot.TryCreate(fixture.Row, 12, true);
+        Layout(fixture.Row);
+        var icon = Find<Image>(fixture.Count);
+        var number = Find<OutlinedTextBlock>(fixture.Count);
+        Check(icon != null && ReferenceEquals(icon.Source, Star), "Native legendary star retained");
+        Check(number.Text == "12", "Legendary card has the actual count");
+        var iconBounds = icon.TransformToAncestor(fixture.Count).TransformBounds(new Rect(icon.RenderSize));
+        var textBounds = number.TransformToAncestor(fixture.Count).TransformBounds(new Rect(number.RenderSize));
+        Check(iconBounds.Bottom < textBounds.Top, "Legendary star and number have separate bounds");
+        Check(fixture.Count.Width == 23 && fixture.Gift.Visibility == Visibility.Collapsed, "Legendary treatment stays in the original count slot");
+        slot.SetRemaining(1);
+        Layout(fixture.Row);
+        Check(Find<Image>(fixture.Count) != null && Find<OutlinedTextBlock>(fixture.Count).Text == "1", "Single copy keeps star and number visible");
+        slot.Dispose();
+        Check(fixture.Gift.Visibility == Visibility.Visible, "Legendary row restores created marker");
+    }
+
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        _libraries = args[0];
+        AppDomain.CurrentDomain.AssemblyResolve += delegate(object sender, ResolveEventArgs request)
+        {
+            string name = new AssemblyName(request.Name).Name;
+            string file = Path.Combine(_libraries, name + (name == "HearthstoneDeckTracker" ? ".exe" : ".dll"));
+            return File.Exists(file) ? Assembly.LoadFrom(file) : null;
+        };
+        try { Run(); Console.WriteLine("Passed " + _checks + " native count-slot tests"); return 0; }
+        catch (Exception error) { Console.WriteLine(error); return 1; }
+    }
+}

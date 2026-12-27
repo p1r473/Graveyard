@@ -88,6 +88,7 @@ namespace HDT.Plugins.Graveyard
 		private StackPanel FirstPanel;
         private readonly MillAlert _millAlert = new MillAlert();
         private readonly DeckCopyCounter _deckCounter = new DeckCopyCounter();
+        private readonly OpponentUtilityHighlight _opponentUtility = new OpponentUtilityHighlight();
 
 		public static InputManager Input;
 
@@ -148,6 +149,7 @@ namespace HDT.Plugins.Graveyard
 		{
             _millAlert.Dispose();
             _deckCounter.Dispose();
+            _opponentUtility.Dispose();
 			Core.OverlayCanvas.Children.Remove(FriendlyPanel);
 			Core.OverlayCanvas.Children.Remove(EnemyPanel);
 			Input.Dispose();
@@ -165,6 +167,7 @@ namespace HDT.Plugins.Graveyard
         {
             _millAlert.Update();
             _deckCounter.Update();
+            _opponentUtility.Update();
 			var visibility = (Core.Game.IsInMenu && Hearthstone_Deck_Tracker.Config.Instance.HideInMenu)
 				|| Core.Game.IsBattlegroundsMatch
                 || Core.Game.IsMercenariesMatch ? Visibility.Collapsed : Visibility.Visible;
@@ -198,6 +201,7 @@ namespace HDT.Plugins.Graveyard
 			ClearUI();
             _millAlert.Reset();
             _deckCounter.Reset();
+            _opponentUtility.Reset();
 
 			_PlayerCardList = null;
 

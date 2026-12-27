@@ -14,6 +14,11 @@ namespace HDT.Plugins.Graveyard
             return id == "GIL_815" || id == "ETC_087" || id == "GIL_622" || id == "DRG_064";
         }
 
+        internal static bool IsOpponentUtility(string id)
+        {
+            return CardEffectRules.BaseId(id) == "EDR_000";
+        }
+
         internal static CardEffectProfile Describe(string id)
         {
             if (string.IsNullOrEmpty(id)) return new CardEffectProfile();

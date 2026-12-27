@@ -202,7 +202,7 @@ public static class NativeDeckCountSlotTests
             string file = Path.Combine(_libraries, name + (name == "HearthstoneDeckTracker" ? ".exe" : ".dll"));
             return File.Exists(file) ? Assembly.LoadFrom(file) : null;
         };
-        try { Run(); Console.WriteLine("Passed " + _checks + " native count-slot tests"); return 0; }
+        try { Run(); Console.WriteLine("Passed " + _checks + " native count-slot tests"); Console.WriteLine("Passed " + UtilityRowOutlineTests.Run() + " utility outline tests"); return 0; }
         catch (Exception error) { Console.WriteLine(error); return 1; }
     }
 }

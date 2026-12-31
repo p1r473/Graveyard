@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Hearthstone_Deck_Tracker;
 using HDT.Plugins.Graveyard;
@@ -183,13 +184,43 @@ public static class NativeDeckCountSlotTests
         Check(number.Text == "12", "Legendary card has the actual count");
         var iconBounds = icon.TransformToAncestor(fixture.Count).TransformBounds(new Rect(icon.RenderSize));
         var textBounds = number.TransformToAncestor(fixture.Count).TransformBounds(new Rect(number.RenderSize));
-        Check(iconBounds.Bottom < textBounds.Top, "Legendary star and number have separate bounds");
-        Check(fixture.Count.Width == 23 && fixture.Gift.Visibility == Visibility.Collapsed, "Legendary treatment stays in the original count slot");
+        Check(iconBounds.Right < textBounds.Left, "Legendary star and number are side by side without overlap");
+        Check(icon.ActualWidth == 14 && icon.ActualHeight == 14, "Legendary star is readable instead of a seven-pixel dot");
+        Check(fixture.Count.Width == 23 && fixture.Count.ActualWidth >= 44 && fixture.Row.ActualWidth == 300 && fixture.Gift.Visibility == Visibility.Collapsed, "Legendary treatment reuses gift space without widening the row");
         slot.SetRemaining(1);
         Layout(fixture.Row);
         Check(Find<Image>(fixture.Count) != null && Find<OutlinedTextBlock>(fixture.Count).Text == "1", "Single copy keeps star and number visible");
+        var countBounds = fixture.Count.TransformToAncestor(fixture.Row).TransformBounds(new Rect(fixture.Count.RenderSize));
+        var rendered = new RenderTargetBitmap(300, 34, 96, 96, PixelFormats.Pbgra32);
+        rendered.Render(fixture.Row);
+        var pixel = new byte[4];
+        rendered.CopyPixels(new Int32Rect((int)countBounds.Right - 4, (int)countBounds.Top + 3, 1, 1), pixel, 4, 0);
+        Check(pixel[0] == 79 && pixel[1] == 79 && pixel[2] == 47, "Old top-right yellow speck is absent");
+        foreach (int copies in new[] { 0, 2, 5, 12 })
+        {
+            slot.SetRemaining(copies);
+            Layout(fixture.Row);
+            icon = Find<Image>(fixture.Count);
+            number = Find<OutlinedTextBlock>(fixture.Count);
+            iconBounds = icon.TransformToAncestor(fixture.Count).TransformBounds(new Rect(icon.RenderSize));
+            textBounds = number.TransformToAncestor(fixture.Count).TransformBounds(new Rect(number.RenderSize));
+            Check(number.Text == copies.ToString() && iconBounds.Right < textBounds.Left, "Star remains separate at count " + copies);
+        }
         slot.Dispose();
         Check(fixture.Gift.Visibility == Visibility.Visible, "Legendary row restores created marker");
+        Check(fixture.Count.ReadLocalValue(FrameworkElement.MinWidthProperty) == DependencyProperty.UnsetValue && fixture.Count.ActualWidth <= 44, "Original minimum width restored");
+
+        fixture = new Fixture(true);
+        fixture.Count.SetBinding(FrameworkElement.WidthProperty, new Binding("Width") { Source = new Border { Width = 23 } });
+        var widthBinding = BindingOperations.GetBindingBase(fixture.Count, FrameworkElement.WidthProperty);
+        slot = NativeDeckCountSlot.TryCreate(fixture.Row, 5, true);
+        Check(slot != null && ReferenceEquals(widthBinding, BindingOperations.GetBindingBase(fixture.Count, FrameworkElement.WidthProperty)), "Native width binding retained");
+        slot.Dispose();
+        Check(ReferenceEquals(widthBinding, BindingOperations.GetBindingBase(fixture.Count, FrameworkElement.WidthProperty)), "Native width binding unchanged after disposal");
+
+        fixture = new Fixture(true);
+        fixture.Count.MinWidth = 32;
+        Check(NativeDeckCountSlot.TryCreate(fixture.Row, 5, true) == null && fixture.Count.MinWidth == 32, "Existing local minimum width respected");
     }
 
     [STAThread]

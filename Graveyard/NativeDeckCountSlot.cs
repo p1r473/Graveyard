@@ -16,6 +16,8 @@ namespace HDT.Plugins.Graveyard
         private readonly Control _count;
         private readonly Control _gift;
         private readonly ControlTemplate _template;
+        private readonly bool _expandedLegendary;
+        private const double LegendarySlotMinimum = 44.0;
         private int _remaining;
         internal bool IsDisposed { get; private set; }
         public string CountText { get { return _remaining.ToString(CultureInfo.InvariantCulture); } }
@@ -27,7 +29,9 @@ namespace HDT.Plugins.Graveyard
             _count = count;
             _gift = gift;
             _remaining = remaining;
+            _expandedLegendary = star != null;
             _template = MakeTemplate(count, star);
+            if (_expandedLegendary) count.MinWidth = LegendarySlotMinimum;
             count.Template = _template;
             count.Visibility = Visibility.Visible;
             gift.Visibility = Visibility.Collapsed;
@@ -43,7 +47,8 @@ namespace HDT.Plugins.Graveyard
             // Preserve any pre-existing local overrides or bindings.
             if (count.ReadLocalValue(Control.TemplateProperty) != DependencyProperty.UnsetValue
                 || count.ReadLocalValue(UIElement.VisibilityProperty) != DependencyProperty.UnsetValue
-                || gift.ReadLocalValue(UIElement.VisibilityProperty) != DependencyProperty.UnsetValue) return null;
+                || gift.ReadLocalValue(UIElement.VisibilityProperty) != DependencyProperty.UnsetValue
+                || (legendary && count.ReadLocalValue(FrameworkElement.MinWidthProperty) != DependencyProperty.UnsetValue)) return null;
             count.ApplyTemplate();
             var nativeStar = FindVisual<Image>(count);
             var star = legendary ? (nativeStar != null ? nativeStar.Source : null)
@@ -107,18 +112,19 @@ namespace HDT.Plugins.Graveyard
             text.SetValue(OutlinedTextBlock.FillProperty, nativeText != null ? nativeText.Fill : new SolidColorBrush(Color.FromRgb(240, 195, 72)));
             text.SetValue(OutlinedTextBlock.StrokeProperty, nativeText != null ? nativeText.Stroke : Brushes.Black);
             text.SetValue(OutlinedTextBlock.StrokeWidthProperty, nativeText != null ? nativeText.StrokeWidth : 2.0);
+            text.SetValue(OutlinedTextBlock.TextWrappingProperty, TextWrapping.NoWrap);
             text.SetBinding(OutlinedTextBlock.TextProperty, new Binding("CountText") { Source = this });
-            var contents = new FrameworkElementFactory(typeof(Grid));
+            var contents = new FrameworkElementFactory(typeof(DockPanel));
             if (star != null)
             {
-                text.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 8, 0, 0));
+                text.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 2, 0));
                 var icon = new FrameworkElementFactory(typeof(Image));
                 icon.SetValue(Image.SourceProperty, star);
-                icon.SetValue(FrameworkElement.WidthProperty, 7.0);
-                icon.SetValue(FrameworkElement.HeightProperty, 7.0);
-                icon.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right);
-                icon.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Top);
-                icon.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 1, 1, 0));
+                icon.SetValue(FrameworkElement.WidthProperty, 14.0);
+                icon.SetValue(FrameworkElement.HeightProperty, 14.0);
+                icon.SetValue(DockPanel.DockProperty, Dock.Left);
+                icon.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+                icon.SetValue(FrameworkElement.MarginProperty, new Thickness(2, 0, 3, 0));
                 icon.SetValue(RenderOptions.BitmapScalingModeProperty, BitmapScalingMode.HighQuality);
                 contents.AppendChild(icon);
             }
@@ -148,6 +154,8 @@ namespace HDT.Plugins.Graveyard
                 _count.ClearValue(Control.TemplateProperty);
             if (Equals(_count.ReadLocalValue(UIElement.VisibilityProperty), Visibility.Visible))
                 _count.ClearValue(UIElement.VisibilityProperty);
+            if (_expandedLegendary && Equals(_count.ReadLocalValue(FrameworkElement.MinWidthProperty), LegendarySlotMinimum))
+                _count.ClearValue(FrameworkElement.MinWidthProperty);
             if (Equals(_gift.ReadLocalValue(UIElement.VisibilityProperty), Visibility.Collapsed))
                 _gift.ClearValue(UIElement.VisibilityProperty);
         }

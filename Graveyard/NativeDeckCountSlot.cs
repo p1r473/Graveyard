@@ -108,7 +108,7 @@ namespace HDT.Plugins.Graveyard
             text.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
             text.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
             text.SetValue(OutlinedTextBlock.FontSizeProperty, nativeText != null ? nativeText.FontSize : 17.0);
-            text.SetValue(OutlinedTextBlock.FontFamilyProperty, nativeText != null ? nativeText.FontFamily : new FontFamily("Arial"));
+            text.SetValue(OutlinedTextBlock.FontFamilyProperty, nativeText != null ? nativeText.FontFamily : new FontFamily(new Uri("pack://application:,,,/HearthstoneDeckTracker;component/"), "./resources/#Chunkfive"));
             text.SetValue(OutlinedTextBlock.FontStretchProperty, nativeText != null ? nativeText.FontStretch : FontStretches.Condensed);
             text.SetValue(OutlinedTextBlock.FontWeightProperty, nativeText != null ? nativeText.FontWeight : FontWeights.Normal);
             text.SetValue(OutlinedTextBlock.FillProperty, nativeText != null ? nativeText.Fill : new SolidColorBrush(Color.FromRgb(240, 195, 72)));

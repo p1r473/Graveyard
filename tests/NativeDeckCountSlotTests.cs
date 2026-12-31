@@ -141,6 +141,14 @@ public static class NativeDeckCountSlotTests
         slot.SetRemaining(3);
         Layout(fixture.Row);
         Check(fixture.Count.Visibility == Visibility.Visible && Find<OutlinedTextBlock>(fixture.Count).Text == "3", "Shuffled-in copies make the numeric badge visible");
+        var fallbackText = Find<OutlinedTextBlock>(fixture.Count);
+        Check(fallbackText.FontFamily.Source.Contains("#Chunkfive"), "Initially hidden count slot uses HDT's number font");
+        GlyphTypeface resolvedFont;
+        Check(new Typeface(fallbackText.FontFamily, fallbackText.FontStyle, fallbackText.FontWeight, fallbackText.FontStretch).TryGetGlyphTypeface(out resolvedFont)
+            && resolvedFont.FontUri.AbsoluteUri.IndexOf("HearthstoneDeckTracker;component/resources/chunkfive.otf", StringComparison.OrdinalIgnoreCase) >= 0,
+            "Fallback resolves to the embedded HDT font instead of a system substitute");
+        Check(fallbackText.FontSize == 17 && fallbackText.FontWeight == FontWeights.Normal && fallbackText.FontStretch == FontStretches.Condensed,
+            "Fallback keeps native HDT numeric size and styling");
         slot.SetRemaining(0);
         Layout(fixture.Row);
         Check(fixture.Count.Visibility == Visibility.Collapsed && fixture.Gift.Visibility == Visibility.Collapsed, "Drawing the last copy hides both zero badge and gift");
@@ -236,6 +244,20 @@ public static class NativeDeckCountSlotTests
         Check(fixture.Count.Visibility == Visibility.Hidden, "Count updates preserve a later local visibility override");
         slot.Dispose();
         Check(fixture.Count.Visibility == Visibility.Hidden, "Disposal preserves a later local visibility override");
+
+        fixture = new Fixture(true);
+        Find<OutlinedTextBlock>(fixture.Count).FontFamily = fallbackText.FontFamily;
+        slot = NativeDeckCountSlot.TryCreate(fixture.Row, 12, true);
+        Layout(fixture.Row);
+        icon = Find<Image>(fixture.Count);
+        number = Find<OutlinedTextBlock>(fixture.Count);
+        iconBounds = icon.TransformToAncestor(fixture.Count).TransformBounds(new Rect(icon.RenderSize));
+        textBounds = number.TransformToAncestor(fixture.Count).TransformBounds(new Rect(number.RenderSize));
+        Check(number.FontFamily.Source.Contains("#Chunkfive") && iconBounds.Right < textBounds.Left,
+            "Real HDT font keeps a two-digit count separate from the legendary star");
+        Check(textBounds.Right <= fixture.Count.RenderSize.Width && textBounds.Left >= 0,
+            "Real HDT digits fit within the existing row's count space");
+        slot.Dispose();
     }
 
     [STAThread]
@@ -248,7 +270,7 @@ public static class NativeDeckCountSlotTests
             string file = Path.Combine(_libraries, name + (name == "HearthstoneDeckTracker" ? ".exe" : ".dll"));
             return File.Exists(file) ? Assembly.LoadFrom(file) : null;
         };
-        try { Run(); Console.WriteLine("Passed " + _checks + " native count-slot tests"); Console.WriteLine("Passed " + UtilityRowOutlineTests.Run() + " utility outline tests"); Console.WriteLine("Passed " + LegendaryIconRefreshTests.Run() + " legendary refresh tests"); return 0; }
+        try { if (Application.Current == null) new Application(); Run(); Console.WriteLine("Passed " + _checks + " native count-slot tests"); Console.WriteLine("Passed " + UtilityRowOutlineTests.Run() + " utility outline tests"); Console.WriteLine("Passed " + LegendaryIconRefreshTests.Run() + " legendary refresh tests"); return 0; }
         catch (Exception error) { Console.WriteLine(error); return 1; }
     }
 }

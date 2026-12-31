@@ -62,6 +62,7 @@ namespace HDT.Plugins.Graveyard
             private readonly AnimatedCardList _list;
             private readonly Func<Card, int> _kind;
             private readonly Dictionary<Type, PropertyInfo> _cardProperties = new Dictionary<Type, PropertyInfo>();
+            private readonly LegendaryIconRefresh _legendaryIcons = new LegendaryIconRefresh();
             private List<Row> _rows = new List<Row>();
             private bool _logged;
             private static readonly Pen ComboPen = MakePen(109, 243, 160);
@@ -75,7 +76,7 @@ namespace HDT.Plugins.Graveyard
                 Focusable = false;
                 ClipToBounds = true;
                 Loaded += (sender, args) => { _list.LayoutUpdated += LayoutChanged; Refresh(); };
-                Unloaded += (sender, args) => _list.LayoutUpdated -= LayoutChanged;
+                Unloaded += (sender, args) => { _list.LayoutUpdated -= LayoutChanged; _legendaryIcons.Clear(); };
             }
 
             private static Pen MakePen(byte r, byte g, byte b)
@@ -102,6 +103,7 @@ namespace HDT.Plugins.Graveyard
             internal void Refresh()
             {
                 if (!IsLoaded) return;
+                _legendaryIcons.Refresh(_list);
                 var next = new List<Row>();
                 var items = FindItems(_list);
                 if (items != null)

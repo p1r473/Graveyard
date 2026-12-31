@@ -19,8 +19,9 @@ namespace HDT.Plugins.Graveyard
         private readonly bool _expandedLegendary;
         private const double LegendarySlotMinimum = 44.0;
         private int _remaining;
+        private Visibility _countVisibility;
         internal bool IsDisposed { get; private set; }
-        public string CountText { get { return _remaining.ToString(CultureInfo.InvariantCulture); } }
+        public string CountText { get { return _remaining > 0 ? _remaining.ToString(CultureInfo.InvariantCulture) : string.Empty; } }
         public event PropertyChangedEventHandler PropertyChanged;
 
         private NativeDeckCountSlot(FrameworkElement row, Control count, Control gift, int remaining, ImageSource star)
@@ -33,7 +34,8 @@ namespace HDT.Plugins.Graveyard
             _template = MakeTemplate(count, star);
             if (_expandedLegendary) count.MinWidth = LegendarySlotMinimum;
             count.Template = _template;
-            count.Visibility = Visibility.Visible;
+            _countVisibility = remaining > 0 || _expandedLegendary ? Visibility.Visible : Visibility.Collapsed;
+            count.Visibility = _countVisibility;
             gift.Visibility = Visibility.Collapsed;
             row.Unloaded += OnUnloaded;
             row.DataContextChanged += OnDataContextChanged;
@@ -137,6 +139,11 @@ namespace HDT.Plugins.Graveyard
         {
             if (IsDisposed || _remaining == remaining) return;
             _remaining = remaining;
+            if (Equals(_count.ReadLocalValue(UIElement.VisibilityProperty), _countVisibility))
+            {
+                _countVisibility = remaining > 0 || _expandedLegendary ? Visibility.Visible : Visibility.Collapsed;
+                _count.Visibility = _countVisibility;
+            }
             var handler = PropertyChanged;
             if (handler != null) handler(this, new PropertyChangedEventArgs("CountText"));
         }
@@ -152,7 +159,7 @@ namespace HDT.Plugins.Graveyard
             _row.DataContextChanged -= OnDataContextChanged;
             if (ReferenceEquals(_count.ReadLocalValue(Control.TemplateProperty), _template))
                 _count.ClearValue(Control.TemplateProperty);
-            if (Equals(_count.ReadLocalValue(UIElement.VisibilityProperty), Visibility.Visible))
+            if (Equals(_count.ReadLocalValue(UIElement.VisibilityProperty), _countVisibility))
                 _count.ClearValue(UIElement.VisibilityProperty);
             if (_expandedLegendary && Equals(_count.ReadLocalValue(FrameworkElement.MinWidthProperty), LegendarySlotMinimum))
                 _count.ClearValue(FrameworkElement.MinWidthProperty);

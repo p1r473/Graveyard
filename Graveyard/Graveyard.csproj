@@ -124,6 +124,7 @@
     <Compile Include="DeckCopyCounter.cs" />
     <Compile Include="DeckCopyCount.cs" />
     <Compile Include="NativeDeckCountSlot.cs" />
+    <Compile Include="LegendaryIconRefresh.cs" />
     <Compile Include="UtilityRowOutline.cs" />
     <Compile Include="OpponentUtilityHighlight.cs" />
     <Compile Include="MillAlert.cs" />

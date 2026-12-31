@@ -123,7 +123,7 @@ public static class NativeDeckCountSlotTests
         {
             slot.SetRemaining(count);
             Layout(fixture.Row);
-            Check(Find<OutlinedTextBlock>(fixture.Count).Text == count.ToString(), "Count update " + count);
+            Check((count == 0 ? slot.CountText == string.Empty && fixture.Count.Visibility == Visibility.Collapsed : Find<OutlinedTextBlock>(fixture.Count).Text == count.ToString()), "Count update " + count);
             Check(Find<Image>(fixture.Count) == null, "Star stays absent at count " + count);
         }
         Check(((CountSlotTestModel)fixture.Row.DataContext).Count == 1, "Native card model is not modified");
@@ -137,9 +137,16 @@ public static class NativeDeckCountSlotTests
         fixture = new Fixture(false);
         slot = NativeDeckCountSlot.TryCreate(fixture.Row, 0);
         Layout(fixture.Row);
-        Check(fixture.Count.Visibility == Visibility.Visible && Find<OutlinedTextBlock>(fixture.Count).Text == "0", "Zero count has a visible numeric slot");
+        Check(fixture.Count.Visibility == Visibility.Collapsed && slot.CountText == string.Empty, "Hand-only created card has no zero badge");
+        slot.SetRemaining(3);
+        Layout(fixture.Row);
+        Check(fixture.Count.Visibility == Visibility.Visible && Find<OutlinedTextBlock>(fixture.Count).Text == "3", "Shuffled-in copies make the numeric badge visible");
+        slot.SetRemaining(0);
+        Layout(fixture.Row);
+        Check(fixture.Count.Visibility == Visibility.Collapsed && fixture.Gift.Visibility == Visibility.Collapsed, "Drawing the last copy hides both zero badge and gift");
         slot.Dispose();
         Check(fixture.Count.Visibility == Visibility.Collapsed, "Originally collapsed style restored");
+        Check(fixture.Count.ReadLocalValue(UIElement.VisibilityProperty) == DependencyProperty.UnsetValue, "Hidden zero badge restores the native visibility binding");
 
         fixture = new Fixture(true);
         slot = NativeDeckCountSlot.TryCreate(fixture.Row, 2);
@@ -204,7 +211,7 @@ public static class NativeDeckCountSlotTests
             number = Find<OutlinedTextBlock>(fixture.Count);
             iconBounds = icon.TransformToAncestor(fixture.Count).TransformBounds(new Rect(icon.RenderSize));
             textBounds = number.TransformToAncestor(fixture.Count).TransformBounds(new Rect(number.RenderSize));
-            Check(number.Text == copies.ToString() && iconBounds.Right < textBounds.Left, "Star remains separate at count " + copies);
+            Check(number.Text == (copies > 0 ? copies.ToString() : string.Empty) && iconBounds.Right < textBounds.Left, "Star remains separate at count " + copies);
         }
         slot.Dispose();
         Check(fixture.Gift.Visibility == Visibility.Visible, "Legendary row restores created marker");
@@ -221,6 +228,14 @@ public static class NativeDeckCountSlotTests
         fixture = new Fixture(true);
         fixture.Count.MinWidth = 32;
         Check(NativeDeckCountSlot.TryCreate(fixture.Row, 5, true) == null && fixture.Count.MinWidth == 32, "Existing local minimum width respected");
+
+        fixture = new Fixture(true);
+        slot = NativeDeckCountSlot.TryCreate(fixture.Row, 2);
+        fixture.Count.Visibility = Visibility.Hidden;
+        slot.SetRemaining(0);
+        Check(fixture.Count.Visibility == Visibility.Hidden, "Count updates preserve a later local visibility override");
+        slot.Dispose();
+        Check(fixture.Count.Visibility == Visibility.Hidden, "Disposal preserves a later local visibility override");
     }
 
     [STAThread]
@@ -233,7 +248,7 @@ public static class NativeDeckCountSlotTests
             string file = Path.Combine(_libraries, name + (name == "HearthstoneDeckTracker" ? ".exe" : ".dll"));
             return File.Exists(file) ? Assembly.LoadFrom(file) : null;
         };
-        try { Run(); Console.WriteLine("Passed " + _checks + " native count-slot tests"); Console.WriteLine("Passed " + UtilityRowOutlineTests.Run() + " utility outline tests"); return 0; }
+        try { Run(); Console.WriteLine("Passed " + _checks + " native count-slot tests"); Console.WriteLine("Passed " + UtilityRowOutlineTests.Run() + " utility outline tests"); Console.WriteLine("Passed " + LegendaryIconRefreshTests.Run() + " legendary refresh tests"); return 0; }
         catch (Exception error) { Console.WriteLine(error); return 1; }
     }
 }
